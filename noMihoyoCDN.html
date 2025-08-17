@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>云璃</title>
+    <!-- 引入 Spine Player 的 CSS 样式文件 -->
+    <link rel="stylesheet" href="https://unpkg.com/@esotericsoftware/spine-player@4.2.*/dist/spine-player.css">
+    <style>
+        /* ==================== 字体定义 ==================== */
+        /* 定义自定义字体 meSubBlobFont，优先使用本地 .otf 文件 */
+        @font-face {
+            font-family: meSubBlobFont;
+            /* 使用本地 OpenType 字体文件 */
+            src: url("./fonts/SourceHanSerifCN-Heavy-4.otf") format("opentype");
+        }
+
+        /* 定义自定义字体 meSubFont，优先使用本地 .ttf 文件 */
+        @font-face {
+            font-family: meSubFont;
+            /* 使用本地 TrueType 字体文件 */
+            src: url("./fonts/SDK_SC_Web.ttf") format("truetype");
+        }
+
+        /* ==================== CSS 变量定义 ==================== */
+        :root {
+            /* 定义默认字体栈 */
+            --mi18n-font-css: "Helvetica neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Arial", "sans-serif";
+            
+            /* 定义按钮颜色变量 */
+            --confirmBtnBgColor: #ffd480;
+            --confirmBtnTextColor: #4b4b4b;
+            --cancelBtnTextColor: #f29e38;
+            --cancelBtnBgColor: transparent;
+            --cancelBtnBorderColor: #bcbcbc;
+            
+            /* 定义角色故事内容框相关颜色和尺寸变量 */
+            --story-border-color: #E1D8C4; /* 边框颜色 */
+            --story-width: 520px;           /* 内容框宽度 */
+            --story-padding: 20px;          /* 内边距 */
+            /* --story-height: 200px; */    /* 高度由内容决定，未使用 */
+        }
+
+        /* ==================== 基础页面样式 ==================== */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #D4E0EC;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            line-height: 1.15;
+            font-size: 14px;
+            color: #333;
+            /* 禁用移动端点击高亮和用户选择，确保交互一致性 */
+            text-size-adjust: none;
+            -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+            user-select: none;
+            /* 确保内容不被 Spine 容器遮挡 */
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 背景容器，用于容纳全屏背景图片 */
+        .background-container {
+            width: 100%;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 背景图片样式，铺满整个容器 */
+        .background-image {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: -1;
+        }
+
+        /* 主标题 "云璃" 的样式 */
+        .text-container {
+            position: absolute;
+            top: 280px;
+            left: 230px;
+            font-size: 75.5px;
+            color: #193557;
+            transform-origin: top left;
+            /* 优先使用自定义字体 meSubBlobFont */
+            font-family: meSubBlobFont, var(--mi18n-font-css);
+        }
+
+        /* 星级、标签和图标容器的定位 */
+        .sub {
+            position: absolute;
+            top: 380px;
+            left: 230px;
+            display: flex;
+            align-items: center;
+            gap: 0;
+        }
+
+        /* ==================== 星级和标签部分 (保持不变) ==================== */
+        .level {
+            display: flex;
+            gap: 0;
+            font-size: 0;
+            align-items: center;
+        }
+
+        .star-container {
+            width: 22px;
+            height: 27px;
+            background-color: #000;
+            display: inline-flex;
+            justify-content: flex-start;
+            align-items: center;
+            padding: 0;
+            box-sizing: border-box;
+            margin: 0;
+            margin-left: 0;
+            font-size: 0;
+        }
+
+        .level .star-container:first-child {
+            padding-left: 8px;
+            margin-left: 0;
+            width: 30px;
+        }
+
+        .level .star-container:last-child {
+            padding-right: 8px;
+            width: 30px;
+        }
+
+        .star {
+            width: 22px;
+            height: 22px;
+            background-image: url("./img/18022.png");
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            opacity: 1;
+            margin: 0;
+            padding: 0;
+        }
+
+        .label-container {
+            background: #e5b75d;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 27px;
+            padding: 0 7px;
+            border-radius: 0;
+            margin-left: 0;
+        }
+
+        .label {
+            font-size: 14px;
+            color: #000;
+            line-height: 1;
+            /* 优先使用自定义字体 meSubFont */
+            font-family: meSubFont, var(--mi18n-font-css);
+            white-space: nowrap;
+        }
+
+        .icon-container {
+            display: flex;
+            align-items: center;
+            margin-left: 5px;
+        }
+
+        .property,
+        .trailblaze {
+            width: 27px;
+            height: 27px;
+            border-radius: 0;
+        }
+
+        .property {
+            margin-right: 0;
+        }
+
+        .trailblaze {
+            margin-left: 0;
+        }
+
+        /* ==================== 新增：角色故事按钮 ==================== */
+        /* 按钮容器的绝对定位 */
+        .tab-wrap {
+            position: absolute;
+            /* 精确计算在 .sub 下方 100px */
+            top: calc(380px + 100px);
+            left: 230px;
+            /* 重置可能继承的样式 */
+            background: none;
+            border-radius: 0;
+            padding: 0;
+            margin: 0;
+            height: auto;
+            width: auto;
+            /* 设置容器的精确宽高 */
+            width: 165.46px;
+            height: 34.83px;
+        }
+
+        /* 角色故事按钮的样式 */
+        .story.tab-item.btn.active {
+            /* 继承的通用样式 */
+            text-size-adjust: none;
+            -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+            list-style: none;
+            pointer-events: auto;
+            box-sizing: border-box;
+            user-select: none;
+            position: relative;
+            padding-left: .37rem;
+            line-height: 1;
+            font-family: meSubFont, var(--mi18n-font-css);
+
+            /* --- 强制应用的按钮视觉样式 ---
+             * 使用 !important 确保覆盖任何其他样式 */
+            background-color: #153959 !important; /* 强制背景色 */
+            color: #FFFFFF !important;            /* 强制文字颜色 */
+            width: 165.46px !important;           /* 强制宽度 */
+            height: 34.83px !important;           /* 强制高度 */
+            font-size: 16px !important;           /* 增大字体大小 */
+
+            /* 补充的视觉样式 */
+            padding-right: .37rem;
+            border-radius: 9999px; /* 胶囊形状 */
+            /* 使用 Flexbox 确保文字在按钮内水平垂直居中 */
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            /* 重置可能影响布局的 margin */
+            margin-bottom: 0 !important;
+        }
+
+        /* ==================== 新增：角色故事内容框 ==================== */
+        .character-story {
+            position: absolute;
+            /* 基于按钮位置精确计算内容框位置 */
+            top: calc(380px + 100px + (34.83px / 2)); /* 按钮 top + 按钮高度一半 */
+            left: calc(230px - 20px);                 /* 按钮 left - 20px 偏移 */
+            /* 尺寸和内边距 */
+            width: var(--story-width);
+            padding: var(--story-padding);
+            box-sizing: border-box;
+            /* 边框和背景 */
+            border: 2px solid var(--story-border-color);
+            border-radius: 15px;
+            background-color: rgba(255, 255, 255, 0.8);
+            /* 字体和排版 */
+            font-family: meSubFont, var(--mi18n-font-css);
+            font-size: 16px;
+            line-height: 1.4; /* 1.4倍行高 */
+            color: #333;
+            /* 文本处理 */
+            word-wrap: break-word;
+            word-break: normal;
+            overflow-wrap: break-word;
+            /* 确保内容框在按钮下方 */
+            z-index: -1;
+        }
+
+        /* ==================== 响应式调整 ====================
+        * 根据视口宽度调整所有绝对定位元素的尺寸和位置 */
+        @media (max-width: 1200px) {
+            /* 定义缩放因子 */
+            :root { --scale-factor: 0.8; }
+            /* 应用缩放因子到所有相关元素 */
+            .text-container { font-size: calc(75.5px * var(--scale-factor)); top: calc(280px * var(--scale-factor)); left: calc(230px * var(--scale-factor)); }
+            .sub { top: calc(380px * var(--scale-factor)); left: calc(230px * var(--scale-factor)); }
+            .tab-wrap { top: calc(380px * var(--scale-factor) + 100px * var(--scale-factor)); left: calc(230px * var(--scale-factor)); width: calc(165.46px * var(--scale-factor)); height: calc(34.83px * var(--scale-factor)); }
+            .story.tab-item.btn.active { padding-left: calc(.37rem * var(--scale-factor)); padding-right: calc(.37rem * var(--scale-factor)); font-size: calc(16px * var(--scale-factor)); width: calc(165.46px * var(--scale-factor)); height: calc(34.83px * var(--scale-factor)); }
+            .character-story { top: calc(380px * var(--scale-factor) + 100px * var(--scale-factor) + (34.83px * var(--scale-factor) / 2)); left: calc(230px * var(--scale-factor) - 20px * var(--scale-factor)); width: calc(var(--story-width) * var(--scale-factor)); padding: calc(var(--story-padding) * var(--scale-factor)); font-size: calc(16px * var(--scale-factor)); }
+        }
+
+        @media (max-width: 992px) {
+            :root { --scale-factor: 0.6; }
+            .text-container { font-size: calc(75.5px * var(--scale-factor)); top: calc(280px * var(--scale-factor)); left: calc(230px * var(--scale-factor)); }
+            .sub { top: calc(380px * var(--scale-factor)); left: calc(230px * var(--scale-factor)); }
+            .tab-wrap { top: calc(380px * var(--scale-factor) + 100px * var(--scale-factor)); left: calc(230px * var(--scale-factor)); width: calc(165.46px * var(--scale-factor)); height: calc(34.83px * var(--scale-factor)); }
+            .story.tab-item.btn.active { padding-left: calc(.37rem * var(--scale-factor)); padding-right: calc(.37rem * var(--scale-factor)); font-size: calc(16px * var(--scale-factor)); width: calc(165.46px * var(--scale-factor)); height: calc(34.83px * var(--scale-factor)); }
+            .character-story { top: calc(380px * var(--scale-factor) + 100px * var(--scale-factor) + (34.83px * var(--scale-factor) / 2)); left: calc(230px * var(--scale-factor) - 20px * var(--scale-factor)); width: calc(var(--story-width) * var(--scale-factor)); padding: calc(var(--story-padding) * var(--scale-factor)); font-size: calc(16px * var(--scale-factor)); }
+        }
+
+        @media (max-width: 768px) {
+            :root { --scale-factor: 0.4; }
+            .text-container { font-size: calc(75.5px * var(--scale-factor)); top: calc(280px * var(--scale-factor)); left: calc(230px * var(--scale-factor)); }
+            .sub { top: calc(380px * var(--scale-factor)); left: calc(230px * var(--scale-factor)); }
+            .tab-wrap { top: calc(380px * var(--scale-factor) + 100px * var(--scale-factor)); left: calc(230px * var(--scale-factor)); width: calc(165.46px * var(--scale-factor)); height: calc(34.83px * var(--scale-factor)); }
+            .story.tab-item.btn.active { padding-left: calc(.37rem * var(--scale-factor)); padding-right: calc(.37rem * var(--scale-factor)); font-size: calc(16px * var(--scale-factor)); width: calc(165.46px * var(--scale-factor)); height: calc(34.83px * var(--scale-factor)); }
+            .character-story { top: calc(380px * var(--scale-factor) + 100px * var(--scale-factor) + (34.83px * var(--scale-factor) / 2)); left: calc(230px * var(--scale-factor) - 20px * var(--scale-factor)); width: calc(var(--story-width) * var(--scale-factor)); padding: calc(var(--story-padding) * var(--scale-factor)); font-size: calc(16px * var(--scale-factor)); }
+        }
+
+        /* ==================== Spine Player 容器样式 ==================== */
+        #spine-container {
+            /* 使用固定定位，相对于浏览器窗口 */
+            position: fixed;
+            /* 定位到页面右侧边缘 */
+            right: 0;
+            /* 定位到垂直方向中心 */
+            top: 50%;
+            /* 设置固定的宽高比 1:1，并基于视口高度设置大小 */
+            width: 130vh;
+            height: 130vh;
+            /* 通过 Transform 精确控制位置：
+               1. translateX(50%) 将中心点移至右侧边缘
+               2. translateX(-480px) 再向左移动 480px
+               3. translateY(-50%) 垂直居中 */
+            transform: translateX(50%) translateX(-480px) translateY(-50%);
+            /* 确保容器在最上层 */
+            z-index: 1000;
+            /* 确保不影响页面其他操作 */
+            pointer-events: none;
+            /* 背景透明 */
+            background-color: transparent;
+            /* 隐藏超出容器尺寸的内容 */
+            overflow: hidden;
+        }
+
+        /* Spine Player 内部 canvas 样式 */
+        #spine-container canvas.spine-player-canvas {
+            /* 确保 canvas 填满容器 */
+            width: 100% !important;
+            height: 100% !important;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Spine Player 容器 -->
+    <div id="spine-container"></div>
+
+    <!-- 页面主要内容容器 -->
+    <div class="background-container">
+        <!-- 全屏背景图片 -->
+        <img src="./img/avabg.1c690af1.jpg" alt="背景图片" class="background-image">
+
+        <!-- 主标题 -->
+        <div class="text-container">云璃</div>
+
+        <!-- 星级、标签和图标区域 -->
+        <div class="sub">
+            <div class="level">
+                <div class="star-container"><div class="star"></div></div>
+                <div class="star-container"><div class="star"></div></div>
+                <div class="star-container"><div class="star"></div></div>
+                <div class="star-container"><div class="star"></div></div>
+                <div class="star-container"><div class="star"></div></div>
+            </div>
+            <div class="label-container">
+                <div class="label">新角色</div>
+            </div>
+            <div class="icon-container">
+                <img src="./img/property.png" class="property">
+                <img src="./img/trailblaze.png" class="trailblaze">
+            </div>
+        </div>
+
+        <!-- 角色故事按钮容器 -->
+        <div class="tab-wrap">
+            <div class="story tab-item btn active">角色故事</div>
+        </div>
+
+        <!-- 角色故事内容框 -->
+        <div class="character-story">
+            <p>仙舟「朱明」的猎剑士，备受「烛渊将军」怀炎宠爱的孙女，性格直率。</p>
+            <p>从小跟随怀炎学习剑艺与锻艺，乃「焰轮八叶」中次年幼的天才剑士。</p>
+            <p>对朱明流出的魔剑深恶痛绝，立誓要「搜猎魔剑，尽数断绝」。</p>
+        </div>
+
+    </div>
+
+    <!-- 引入 Spine Player 的 JavaScript 库 -->
+    <script src="https://unpkg.com/@esotericsoftware/spine-player@4.2.*/dist/iife/spine-player.js"></script>
+    <script>
+        /**
+         * 页面加载完成后执行的初始化函数
+         * 负责打开新窗口显示角色详细信息并初始化Spine动画播放器
+         */
+        document.addEventListener('DOMContentLoaded', function () {
+            
+            /**
+             * 打开一个新窗口显示角色详细信息页面 (yunli.html)
+             * 窗口将居中显示并尝试置于最前
+             */
+            function openYunliWindow() {
+                // 定义新窗口的尺寸
+                const width = 1200;
+                const height = 800;
+                
+                // 计算屏幕居中位置
+                const left = (screen.width - width) / 2;
+                const top = (screen.height - height) / 2;
+
+                // 打开新窗口，并设置其属性
+                const newWindow = window.open(
+                    './yunli.html', // URL
+                    'yunli',        // 窗口名称
+                    `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes,fullscreen=yes`
+                );
+
+                // 尝试将新打开的窗口置于最前
+                if (newWindow) {
+                    newWindow.focus();
+                }
+            }
+
+            // 页面加载完成后立即调用 openYunliWindow 函数
+            openYunliWindow();
+
+            /**
+             * 初始化 Spine 动画播放器
+             * 配置动画资源路径、渲染参数和控制选项
+             * @param {string} containerId - Spine Player 容器的 ID ("spine-container")
+             * @param {Object} config - Spine Player 的配置对象
+             */
+            new spine.SpinePlayer("spine-container", {
+                
+                // --- 文件路径配置 ---
+                skeleton: "./Spine/yunli.json", // 骨骼数据文件路径
+                atlas: "./Spine/yunli.atlas",     // 图集文件路径
+                textures: {                       // 纹理图片文件路径映射
+                    "./Spine/yunli.png": "./Spine/yunli.png",
+                    "./Spine/yunli_2.png": "./Spine/yunli_2.png",
+                    "./Spine/yunli_3.png": "./Spine/yunli_3.png"
+                },
+                
+                // --- 渲染和外观配置 ---
+                alpha: true,                      // 启用透明背景
+                backgroundColor: "#00000000",   // 设置背景颜色为完全透明
+                premultipliedAlpha: false,      // 根据图片导出设置调整 (通常为 false)
+                
+                // --- 控制配置 ---
+                showControls: false,            // 隐藏播放器自带的控制按钮
+                
+                // --- 动画混合配置 ---
+                defaultMix: 0.2,                // 设置默认动画之间的混合时间 (秒)
+
+                // --- 回调函数 ---
+                
+                /**
+                 * Spine Player 加载成功后的回调函数
+                 * 尝试播放 "idle" 或 "idel" 动画，如果找不到则播放第一个可用动画
+                 * @param {Object} player - Spine Player 实例对象
+                 */
+                success: function (player) {
+                    console.log("Spine Player 加载成功");
+
+                    // 尝试播放名为 "idel" 的动画 (注意可能的拼写错误)
+                    if (player.skeleton.data.findAnimation("idel")) {
+                        player.animationState.setAnimation(0, "idel", true); // 循环播放
+                    } 
+                    // 如果 "idel" 不存在，尝试播放 "idle"
+                    else if (player.skeleton.data.findAnimation("idle")) {
+                        player.animationState.setAnimation(0, "idle", true); // 循环播放
+                    } 
+                    // 如果都不存在，播放第一个可用的动画
+                    else {
+                        console.warn("未找到 'idel' 或 'idle' 动画");
+                        if (player.skeleton.data.animations.length > 0) {
+                            player.animationState.setAnimation(0, player.skeleton.data.animations[0].name, true);
+                        }
+                    }
+                },
+                
+                /**
+                 * Spine Player 加载失败时的回调函数
+                 * 在控制台输出错误信息
+                 * @param {Object} player - Spine Player 实例对象
+                 * @param {string} msg - 错误信息描述
+                 */
+                error: function (player, msg) {
+                    console.error("Spine Player 加载失败:", msg);
+                    // 可选：在页面上显示错误信息
+                    // document.getElementById('spine-container').innerText = "动画加载失败";
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>
